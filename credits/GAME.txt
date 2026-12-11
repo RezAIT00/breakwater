@@ -5,11 +5,20 @@ Double-click BREAKWATER.exe to play offline. Keep BREAKWATER.pck beside it.
 This is a 64-bit Windows build for a Vulkan-capable graphics card. The first
 launch may take a few seconds while the engine prepares its shaders.
 
-Mission
--------
-Nine hostile flying machines have cut the station's radio link. Clear three
-waves, then follow the cyan diamond to the console beneath the main radar dish
-and hold E to restore the uplink.
+Operations
+----------
+1   Uplink      Clear three waves, then follow the cyan diamond to the
+                console beneath the main radar dish and hold E to link.
+2   Blackout    Restart nodes A and B, then link the console. Each node
+                restores shield and charge and adds 15 seconds to the clock.
+3   Leviathan   Face the carrier at dawn. Clear both escorts each time
+                its shield activates.
+4   Survival    Last as many waves as possible. Every fifth wave brings
+                a shielded carrier. Clear a wave to recover 25 shield
+                and fully recharge.
+
+Your best mission times and highest Survival drone count are saved locally.
+Choose Operations from pause or results to switch modes.
 
 The amber ring warns you that a drone is charging. Break its line of sight
 behind cargo or keep moving to avoid the incoming pulse. Your shield recovers
@@ -19,14 +28,15 @@ until it has recovered enough energy.
 
 Controls
 --------
-Enter              Deploy, resume or retry
+1 to 4 or arrows   Select an operation at the title screen
+Enter              Deploy, resume, continue or retry
 Mouse              Look
 W A S D            Move
 Left Shift         Sprint forward
 Space              Jump
 Left mouse         Project a pulse. Hold for repeated pulses.
 Right mouse        Hold to focus
-E                  Hold near the uplink after clearing the deck
+E                  Hold near a marked power node or uplink
 Escape             Pause or resume. At the title screen, exit.
 R                  Restart from pause or the result screen
 F or F11           Toggle fullscreen

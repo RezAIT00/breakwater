@@ -1,11 +1,8 @@
-extends "res://reel.gd"
+extends "res://operations.gd"
 
 const HUD=preload("res://interface.gd")
 var yard_time=0.
-var game_time=0.
 var idle_time=0.
-var phase=0
-var intermission=-1.
 var yaw=0.
 var pitch=0.
 var shake=Vector2.ZERO
@@ -89,6 +86,7 @@ func _ready():
 		bots.append({"node":enemy,"active":false,"index":i,"hp":4,"windup":0.,"target":O,"cool":0.,"flash":0.,"time":0.,"speed":3.4,"size":1.,"aim":0.,"home":0.,"swing":0.,"lean":0.,"lock":false})
 	for i in [3,4]:replay_units[i].visible=false
 	init_hum()
+	setup_operations(not muted and not soundcheck)
 	if "--lite" in args or touch_mode:set_quality(false)
 	state="start"
 	menu_pose()
@@ -171,7 +169,9 @@ func menu_pose():
 	var p=V(-14.4+sin(.15*t)*2.71,7.7+.67*cos(.17*t),25.+cos(.15*t)*1.33)
 	point(p,V(-6.7+sin(.15*t)*.96,9.42,-15.),41.8,.002*cos(t*.26))
 	var pos=cam.global_transform*V(3.21+.13*cos(t*.43),.21+.26*sin(t*.85),-10.1+.48*sin(t*.57))
-	place_unit(0,pos,p+X*(-4.+1.73*sin(t*.43)),.11+.16*sin(t*.69),1.36)
+	var hero=2 if operation==Mode.LEVIATHAN else 0
+	style_unit(bots[hero],"carrier" if hero==2 else ("dart" if operation==Mode.BLACKOUT else "scout"))
+	place_unit(hero,pos,p+X*(-4.+1.73*sin(t*.43)),.11+.16*sin(t*.69),1.29)
 	place_unit(1,V(2.11*sin(t*.52),4.32,-5.+2.5*sin(t*.29)),p,-.14)
 	dof(11.,.028)
 	projector.visible=false
@@ -202,10 +202,32 @@ func resume():
 	soundtrack.volume_db=-14.
 	play_fx("tick",-10.)
 
+func operations_menu(which):
+	state="start"
+	set_capture(false)
+	clear_effects()
+	mode_preview(which)
+	relay_glow.light_energy=1.95
+	menu_pose()
+	soundtrack.volume_db=-14.
+	play_fx("tick",-12.,.8+.12*operation)
+
+func primary_action():
+	if state=="pause":return "RESUME"
+	if state=="won" and operation<Mode.LEVIATHAN:return "NEXT MISSION"
+	return "DEPLOY" if state=="start" else "REDEPLOY"
+
 func activate(option):
+	if option is int:
+		operations_menu(option)
+		return
 	match option:
 		"DEPLOY","RESTART","REDEPLOY":deploy()
 		"RESUME":resume()
+		"NEXT MISSION":
+			operation+=1
+			deploy()
+		"OPERATIONS":operations_menu(operation)
 		"EXIT":orderly_exit()
 
 func touch_input(event):
@@ -228,7 +250,7 @@ func touch_input(event):
 					break
 			return
 		for key in touch_targets:
-			if key=="LINK" and kills<quota:continue
+			if key=="LINK" and not link_available():continue
 			if p.distance_to(touch_targets[key])>(123. if key=="PULSE" else 96.):continue
 			fingers[id]=key
 			match key:
@@ -266,14 +288,13 @@ func _input(event):
 				if state=="play":pause_game()
 				elif state=="pause":resume()
 				elif state=="start":orderly_exit()
-				else:
-					state="start"
-					idle_time=0.
-					clear_effects()
-					for d in bots:d.node.visible=false
+				else:operations_menu(operation)
 			KEY_ENTER,KEY_KP_ENTER:
-				if state=="pause":resume()
-				elif state!="play":deploy()
+				if state!="play":activate(primary_action())
+			KEY_1,KEY_2,KEY_3,KEY_4:
+				if state!="play":operations_menu(event.keycode-KEY_1)
+			KEY_LEFT,KEY_RIGHT:
+				if state=="start":operations_menu(posmod(operation+(1 if event.keycode==KEY_RIGHT else -1),NAMES.size()))
 			KEY_F,KEY_F11:
 				var win=get_window()
 				win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
@@ -311,11 +332,17 @@ func _input(event):
 
 func deploy():
 	clear_effects()
+	mode_preview(operation)
 	dof(1.)
 	relay_glow.light_energy=1.95
 	ai_rng.seed=942710
 	state="play"
 	phase=0
+	remaining=NIGHT_LIMIT
+	bonus_time=0.
+	boss_stage=0
+	finale=-1.
+	new_record=false
 	shield=100.
 	charge=100.
 	drained=false
@@ -343,58 +370,162 @@ func deploy():
 	projector.visible=true
 	soundtrack.volume_db=-14.
 	set_capture(true)
-	spawn_wave()
 	player_pose(0.)
+	spawn_wave()
 	play_fx("tick",-6.)
+
+func spawn_unit(i,role,at,hp):
+	var d=bots[i]
+	var node=d.node
+	style_unit(d,role)
+	d.active=true
+	d.hp=hp
+	d.max_hp=hp
+	d.size={"scout":.93,"guard":1.32,"dart":.72,"carrier":1.74}[role]
+	d.windup=0.
+	d.cool=1.28+i*1.07
+	d.time=i*2.72
+	d.flash=0.
+	d.home=[-2.54,2.54,.0][i]
+	d.speed=3.9+.54*mini(phase,5)+i*.28
+	if role=="dart":d.speed+=2.4
+	if role=="carrier":d.speed=3.7
+	d.aim=0.
+	d.lean=0.
+	d.swing=ai_rng.randf_range(.15,.81)
+	d.lock=false
+	node.position=at
+	node.visible=true
+	node.look_at(cam.position+Z*.015,U,true)
+	node.scale=Vector3.ONE*d.size
+	node.get_node("Eye").light_energy=.38
+	node.get_node("Scanner").light_energy=5.1
 
 func spawn_wave():
 	intermission=-1.
 	phase+=1
-	for d in bots:
-		var i=d.index
-		var node=d.node
-		d.active=true
-		d.hp=[4,5,6][phase-1]+(4 if i==2 and phase==3 else 0)
-		d.size=1.32 if i==2 and phase==3 else .93
-		d.windup=0.
-		d.cool=1.28+i*1.07
-		d.time=i*2.72
-		d.flash=0.
-		d.home=[-2.54,2.54,.0][i]
-		d.speed=3.9+.54*phase+i*.28
-		d.aim=0.
-		d.lean=0.
-		d.swing=ai_rng.randf_range(.15,.81)
-		d.lock=false
-		var start_z=[-2.,-12.7,-19.8][phase-1]-i*2.6
-		if player.position.z-5.<start_z:start_z=-22.+i*.67
-		node.position=V(d.home,4.3+i*.43+phase*.58,start_z)
-		node.visible=true
-		node.look_at(cam.position+Z*.015,U,true)
-		node.scale=Vector3.ONE*d.size
-		node.get_node("Eye").light_energy=.38
-		node.get_node("Scanner").light_energy=5.1
+	if operation==Mode.LEVIATHAN:
+		spawn_unit(2,"carrier",V(0.,6.3,-5.),BOSS_HP)
+		bots[2].cool=2.2
+		play_fx("alarm",-7.,.47)
+	else:
+		var carrier_wave=operation==Mode.SURVIVAL and phase%5==0
+		var level=mini(phase,6)
+		for i in 3:
+			var role="scout"
+			var hp=3+level
+			if operation==Mode.RELAY:
+				if i==2 and phase==3:
+					role="guard"
+					hp=10
+			elif operation==Mode.BLACKOUT:
+				role="dart" if (phase+i)%2 else "scout"
+				hp=3 if role=="dart" else 4
+			elif carrier_wave and i==2:
+				role="carrier"
+				hp=18+level
+			elif (phase+i)%3==0 or carrier_wave:
+				role="dart"
+				hp=2+ceili(level*.5)
+			elif i==2 and phase>=3:
+				role="guard"
+				hp=6+level
+			var z=[-2.,-12.7,-19.8][mini(phase-1,2)]-i*2.6
+			if operation==Mode.RELAY:
+				if player.position.z-5.<z:z=-22.+i*.67
+			elif phase>1:
+				# Keep reinforcements on the far half of the deck.
+				z=(-20.+i*2.4) if player.position.z>0. else (19.-i*2.4)
+			spawn_unit(i,role,V([-2.54,2.54,0.][i],4.3+i*.43+level*.58,z),hp)
+		play_fx("alarm",-11.,.64+.13*level)
+	if carrier_live():bots[2].bubble.visible=shielded()
 	update_objective()
-	play_fx("alarm",-11.,.64+.13*phase)
+
+func start_escort_stage():
+	boss_stage+=1
+	var pos=bots[2].node.position
+	var side=1. if player.position.z>pos.z else -1.
+	for i in 2:
+		spawn_unit(i,"dart",V(-3.48 if i==0 else 3.48,4.1+i*.7,clampf(pos.z+side*3.,-21.,21.)),2+boss_stage)
+	bots[2].bubble.visible=true
+	play_fx("alarm",-6.,.63)
+	update_objective()
+
+func unit_down(d):
+	d.node.visible=false
+	d.active=false
+	d.windup=0.
+	kills+=1
+	killmark=1.
+	explode(d.node.position,d.size*1.17)
+	if carrier_live() and not shielded() and bots[2].bubble.visible:
+		bots[2].bubble.visible=false
+		play_fx("tick",-4.,1.4)
+		spark(bots[2].node.position,1.3,true)
+	if operation==Mode.LEVIATHAN:
+		if d.kind=="carrier":
+			finale=1.75
+			boost=.16
+			play_fx("tone",-5.)
+	elif kills%3==0:
+		if operation==Mode.RELAY and kills==quota:play_fx("tone",-6.)
+		else:
+			intermission=1.9 if operation==Mode.RELAY else 3.8
+			if operation==Mode.SURVIVAL:
+				shield=minf(100.,shield+25.)
+				charge=100.
+				drained=false
+	update_objective()
 
 func update_objective():
-	if kills>=quota:current_task="Restore the uplink"
-	elif intermission>0.:current_task="New contacts inbound"
-	else:current_task="Clear the drones   %02d / 09"%kills
+	match operation:
+		Mode.BLACKOUT:
+			current_task=["Restart node A","Restart node B","Restore the uplink"][node_index]
+		Mode.LEVIATHAN:
+			current_task="Destroy the escorts" if shielded() else ("Carrier destroyed" if finale>=0. else "Disable the carrier")
+		Mode.SURVIVAL:
+			current_task="Wave %02d   /   %02d down"%[phase,kills]
+			if intermission>0.:current_task="Wave %02d clear   /   +25 shield"%phase
+			if shielded():current_task="Wave %02d   /   Destroy the escorts"%phase
+		_:
+			if kills>=quota:current_task="Restore the uplink"
+			elif intermission>0.:current_task="New contacts inbound"
+			else:current_task="Wave %d   /   %02d of 09 down"%[phase,kills]
+
+func update_link(dt):
+	var using_console=tracking_held if selftest or touch_mode else Input.is_physical_key_pressed(KEY_E)
+	if not using_console or player.position.distance_to(link_target())>=2.95:
+		link_progress=maxf(0.,link_progress-dt*1.9)
+		return
+	link_progress=minf(1.,link_progress+dt*.735)
+	if link_progress<1.:return
+	if operation==Mode.BLACKOUT and node_index<2:
+		node_index+=1
+		remaining+=BONUS
+		bonus_time=2.25
+		shield=100.
+		charge=100.
+		drained=false
+		link_progress=0.
+		update_pylons()
+		update_objective()
+		play_fx("tone",-7.,1.1)
+	else:finish(true)
 
 func finish(win):
 	if state!="play":return
 	state="won" if win else "lost"
 	victory_time=game_time
+	store_result(win)
 	set_capture(false)
 	keyfire=false
 	projector.visible=false
 	damage=0.
 	play_fx("tone" if win else "hurt",-3.,1. if win else .68)
-	if win:
+	if win and operation!=Mode.LEVIATHAN:
 		relay_glow.light_energy=6.2
 		point(V(-.86,1.63,-18.98),V(0,6.3,-23.),58.)
-	else:cam.rotate_object_local(Z,-.124)
+	elif not win:cam.rotate_object_local(Z,-.124)
 
 func static_trace(a,b):
 	var query=PhysicsRayQueryParameters3D.create(a,b,1)
@@ -408,6 +539,10 @@ func hit_distance(d,ray_p,ray_d):
 	var best=999.
 	for center in [O,X*1.31,-X*1.31]:
 		var dims=V(.86,.611,.82) if center==O else V(.677,.29,.66)
+		if d.kind=="carrier":
+			dims=V(1.28,1.12,1.) if center==O else V(1.,1.14,.84)
+		elif d.kind=="dart" and center!=O:
+			dims=V(.72,.61,.7)
 		var local_dir=v/dims
 		var local_o=(rel-center)/dims
 		var a=local_dir.length_squared()
@@ -444,22 +579,19 @@ func fire_pulse():
 		charge=0.
 		play_fx("alarm",-7.,.58)
 	if unit!=null:
+		if unit.kind=="carrier" and shielded():
+			unit.flash=.11
+			spark(p,.54,true)
+			play_fx("tick",-10.,.56)
+			return
 		hitmark=1.
 		unit.hp-=1
 		unit.flash=.11
 		play_fx("impact",-11.)
 		spark(p,.39,unit.hp%2==1)
-		if unit.hp<=0:
-			unit.node.visible=false
-			unit.active=false
-			unit.windup=0.
-			kills+=1
-			killmark=1.
-			explode(unit.node.position,unit.size*1.17)
-			if kills%3==0:
-				if kills<quota:intermission=1.9
-				else:play_fx("tone",-6.)
-			update_objective()
+		if unit.hp<=0:unit_down(unit)
+		elif operation==Mode.LEVIATHAN and unit.kind=="carrier" and unit.hp%BOSS_HP_PART==0:
+			start_escort_stage()
 	elif not hit.is_empty():spark(p,.28,false)
 
 func enemy_hit(origin,target,amount):
@@ -494,8 +626,16 @@ func think(d,dt):
 	var away=-1. if player.position.z>n.position.z else 1.
 	var desired_distance=8.81+2.32*d.index+1.9*sin(.78*t+d.index)
 	var goal=V(clampf(d.home+sin(t*1.19)*1.39+player.position.x*.24,-3.91,3.91),3.16+.52*d.index+.73*sin(t*1.87+d.swing),clampf(player.position.z+away*desired_distance,-22.,22.))
+	if d.kind=="dart":
+		goal.x=clampf(d.home*.95+sin(t*2.2)*2.21,-4.1,4.1)
+		goal.y=4.38+1.15*sin(2.95*t)
+		goal.z=clampf(player.position.z+away*(7.7+sin(t*1.85)*2.2),-22.,22.)
+	elif d.kind=="carrier":
+		goal.x=1.38*sin(t*.83)
+		goal.y=5.86+.57*sin(t*1.37)
+		goal.z=clampf(player.position.z+away*(13.8+2.3*sin(t*.47)),-20.,20.)
 	goal.y+=maxf(0.,absf(goal.x)-2.6)*.64
-	if goal.z>14.7:goal.y=minf(goal.y,4.34)
+	if goal.z>14.7:goal.y=minf(goal.y,3.62 if d.kind=="carrier" else 4.34)
 	if absf(n.position.z-player.position.z)<4.:
 		goal.y+=.7
 		goal.x=-2.94 if player.position.x>0. else 2.94
@@ -517,10 +657,12 @@ func think(d,dt):
 	var origin=n.global_transform*V(0,0,.83)
 	if d.cool<=0. and d.windup<=0. and origin.distance_to(player_center)<25.:
 		if static_trace(origin,player_center).is_empty():
-			d.windup=.82-.062*phase
+			d.windup=.82-.062*mini(phase,5)
+			if d.kind=="carrier":d.windup=.98
+			if d.kind=="dart":d.windup=.52
 			d.target=player_center
 			d.lock=true
-			play_fx("alarm",-11.,1.02+phase*.045)
+			play_fx("alarm",-11.,1.02+mini(phase,6)*.045)
 		else:d.cool=.25
 	var power=0.
 	if d.windup>0.:
@@ -528,8 +670,12 @@ func think(d,dt):
 		power=clampf(1.-d.windup/.73,0.,1.)
 		if d.windup>.24:d.target=player_center
 		if d.windup<=0.:
-			enemy_hit(origin,d.target,12.+phase*2.)
-			d.cool=ai_rng.randf_range(2.47,3.52)-phase*.143
+			var harm=12.+mini(phase,5)*2.
+			if d.kind=="dart":harm=10.
+			if d.kind=="carrier":harm=24.
+			enemy_hit(origin,d.target,harm)
+			d.cool=ai_rng.randf_range(2.47,3.52)-mini(phase,5)*.143
+			if d.kind=="carrier":d.cool=2.4 if shielded() else 1.86-.25*boss_stage
 			d.windup=0.
 			d.lock=false
 			power=0.
@@ -579,7 +725,18 @@ func move_player(dt):
 	sway*=exp(-dt*12.)
 
 func update_action(dt):
+	if finale>=0.:
+		finale-=dt
+		decay(dt)
+		if finale<=0.:finish(true)
+		return
 	game_time+=dt
+	if operation==Mode.BLACKOUT:
+		remaining=maxf(0.,remaining-dt)
+		bonus_time=maxf(0.,bonus_time-dt)
+		if remaining<=0.:
+			finish(false)
+			return
 	decay(dt)
 	move_player(dt)
 	var eye=player.position+U*1.65
@@ -594,6 +751,9 @@ func update_action(dt):
 	for d in bots:
 		if state=="play":think(d,dt)
 	if state!="play":return
+	if carrier_live():
+		field_material.set_shader_parameter("clock",game_time)
+		field_material.set_shader_parameter("impact",bots[2].flash*8.)
 	next_attack-=dt
 	recharge_wait-=dt
 	if recharge_wait<=0.:
@@ -607,12 +767,7 @@ func update_action(dt):
 		fire_pulse()
 		first_press=false
 		player_pose(0.)
-	if kills>=quota:
-		var using_console=tracking_held if selftest or touch_mode else Input.is_physical_key_pressed(KEY_E)
-		if player.position.distance_to(relay)<2.95 and using_console:
-			link_progress=minf(1.,link_progress+dt*.735)
-			if link_progress>=1.:finish(true)
-		else:link_progress=maxf(0.,link_progress-dt*1.9)
+	if link_available():update_link(dt)
 
 func _physics_process(dt):
 	if state=="reel":return
@@ -641,7 +796,7 @@ func _process(dt):
 	if state=="play":player_pose(dt)
 	var lightning=0.
 	var period=fmod(yard_time,21.4)
-	if period>11.6 and period<12.:
+	if raining and period>11.6 and period<12.:
 		lightning=.34*exp(-absf(period-11.72)*27.)+.27*exp(-absf(period-11.86)*44.)
 	finish_frame(yard_time,dt,lightning)
 	if review_stills:review_frames()
@@ -665,10 +820,16 @@ func review_frames():
 	if test_clock==190:resume()
 	if test_clock==230:get_tree().quit()
 
+func test_track(d):
+	var to=(d.node.position-cam.position).normalized()
+	pitch=asin(to.y)
+	yaw=atan2(-to.x,-to.z)
+	keyfire=true
+
 func run_checks():
 	test_clock+=1
-	if test_clock>6000:
-		push_error("TEST TIMEOUT "+str(test_phase))
+	if test_clock>9000:
+		push_error("TEST TIMEOUT %d at %s / %s / %s"%[test_phase,player.position,current_task,state])
 		get_tree().quit(1)
 		return
 	match test_phase:
@@ -706,10 +867,7 @@ func run_checks():
 			keyfire=false
 			for d in bots:
 				if d.active:
-					var to=(d.node.position-cam.position).normalized()
-					pitch=asin(to.y)
-					yaw=atan2(-to.x,-to.z)
-					keyfire=true
+					test_track(d)
 					break
 		5:
 			yaw=0.
@@ -724,6 +882,73 @@ func run_checks():
 				print("TEST WIN ",game_time," total ticks ",test_clock)
 				deploy()
 				assert(link_progress==0. and state=="play" and phase==1)
-				print("TEST COMPLETE")
+				pause_game()
+				activate("OPERATIONS")
+				activate(Mode.BLACKOUT)
+				activate(primary_action())
+				assert(node_index==0 and remaining==NIGHT_LIMIT)
+				remaining=.001
 				test_phase=7
+		7:
+			assert(state=="lost" and remaining==0.)
+			activate("REDEPLOY")
+			pause_game()
+			assert(remaining==NIGHT_LIMIT and state=="pause")
+			test_phase=8
+		8:
+			assert(remaining==NIGHT_LIMIT)
+			activate("RESUME")
+			test_phase=9
+		9:
+			# Walk between objectives using the same collision and link checks as a player.
+			if state=="won":
+				assert(node_index==2 and remaining>NIGHT_LIMIT and kills==0)
+				print("TEST BLACKOUT TIMEOUT, RETRY, BOTH NODES AND UPLINK OK ",game_time)
+				activate(primary_action())
+				assert(operation==Mode.LEVIATHAN and carrier_live() and not shielded())
+				test_phase=10
+				return
+			var point_at=link_target()
+			var lane_x=clampf(point_at.x,-1.45,1.45)
+			var delta=Vector2(lane_x-player.position.x,point_at.z+1.3-player.position.z)
+			tracking_held=player.position.distance_to(point_at)<2.68
+			movement=Vector2.ZERO if tracking_held else delta.normalized()
+		10,11,12:
+			if state=="won":
+				assert(kills==5 and boss_stage==2 and test_phase==12)
+				print("TEST LEVIATHAN BOTH ESCORT STAGES AND FINALE OK ",game_time)
+				activate("OPERATIONS")
+				activate(Mode.SURVIVAL)
+				activate(primary_action())
+				test_phase=13
+				return
+			movement=Vector2(1. if fmod(game_time,2.)<1. else -1.,0.)
+			keyfire=false
+			if test_phase<10+boss_stage:
+				assert(shielded() and bots[2].bubble.visible)
+				test_track(bots[2])
+				player_pose(0.)
+				var hp=bots[2].hp
+				bots[2].flash=0.
+				fire_pulse()
+				assert(bots[2].hp==hp and bots[2].flash>0.)
+				test_phase+=1
+			for d in bots:
+				if d.active:
+					test_track(d)
+					break
+		13:
+			if phase==6:
+				assert(kills==15 and not carrier_live() and shield==100. and charge==100.)
+				finish(false)
+				activate("REDEPLOY")
+				assert(phase==1 and kills==0 and operation==Mode.SURVIVAL)
+				print("TEST SURVIVAL WAVE 6 AND RESTART OK")
+				print("TEST COMPLETE")
 				get_tree().quit()
+				return
+			if intermission>0.:return
+			assert(shielded()==(phase==5))
+			shield=75.
+			charge=10.
+			for d in bots:unit_down(d)

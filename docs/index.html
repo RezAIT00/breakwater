@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#070f17">
   <title>BREAKWATER · Play in your browser</title>
-  <meta name="description" content="A single-player first-person shooter on a stormbound North Atlantic relay station. Play on the web, watch the trailer or download the Windows game.">
+  <meta name="description" content="Play four first-person operations on a North Atlantic relay station. Restore the uplink, race a blackout, face Leviathan or survive endless drone waves.">
   <meta property="og:title" content="BREAKWATER">
-  <meta property="og:description" content="Clear three waves of drones and restore the North Atlantic uplink.">
+  <meta property="og:description" content="Four operations at Relay Station 07. Take on Leviathan at dawn or hold the deck in endless Survival.">
   <meta property="og:image" content="https://rezait00.github.io/breakwater/relay.jpg">
   <link rel="icon" href="breakwater.png">
   <link rel="preload" as="image" href="relay.jpg">
@@ -22,8 +22,8 @@
         <span>RELAY STATION <b>07</b></span>
       </div>
       <nav aria-label="Downloads and code">
-        <a href="https://github.com/RezAIT00/breakwater/releases/download/v1.0.0/BREAKWATER-Windows.zip" aria-label="Download the Windows game">
-          <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Windows build</span>
+        <a href="https://github.com/RezAIT00/breakwater/releases/download/v1.0.0/BREAKWATER-Windows.zip" aria-label="Download Windows v1.0 with the original Uplink mission" title="Original Uplink mission">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Windows v1.0</span>
         </a>
         <a href="https://github.com/RezAIT00/breakwater" aria-label="Source code on GitHub">
           <svg viewBox="0 0 24 24"><path d="m7.5 6-6 6 6 6m9-12 6 6-6 6M14 3l-4 18"/></svg><span>Source code</span>
@@ -33,7 +33,7 @@
     <section class="mission" aria-labelledby="title">
       <div class="eyebrow"><i></i> North Atlantic <span>/</span> Single-player FPS</div>
       <h1 id="title"><img src="title.png" alt="BREAKWATER"></h1>
-      <p class="brief">The station has gone dark. Clear three waves of hostile drones and restore the uplink.</p>
+      <p class="brief">Restore the uplink, race a blackout, take on Leviathan or hold the deck in endless Survival.</p>
       <div id="actions">
         <button id="play" class="primary"><svg viewBox="0 0 24 24"><path d="M5 2v20l16-10Z"/></svg>Play in browser</button>
         <button id="watch"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="M2 9h20M7 4v5m5-5v5m5-5v5"/></svg>Watch trailer <small>0:26</small></button>
@@ -50,20 +50,20 @@
       <button id="guide"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Controls</button>
     </footer>
   </main>
-  <div id="session"><canvas id="canvas" width="1280" height="720" tabindex="-1" aria-label="BREAKWATER. Click Deploy or press Enter to start. Escape pauses."></canvas></div>
+  <div id="session"><canvas id="canvas" width="1280" height="720" tabindex="-1" aria-label="BREAKWATER. Select an operation with keys 1 to 4. Click Deploy or press Enter to start. Escape pauses."></canvas></div>
   <div id="rotate"><img src="breakwater.png" alt=""><h2>Rotate to play</h2><p>Turn your device sideways to see the entire deck.</p><a href="./">Back to title</a></div>
   <dialog id="cinema" aria-label="Breakwater trailer"><button aria-label="Close trailer" class="close">×</button>
     <video controls playsinline preload="none" poster="relay.jpg" src="trailer.mp4"></video>
   </dialog>
   <dialog id="controls" aria-labelledby="controltitle"><button aria-label="Close controls" class="close">×</button>
     <h2 id="controltitle">Controls</h2>
-    <p class="touch-hint">Play in landscape. Drag on the left to move and on the right to look. Hold Pulse and drag to aim while firing. After the last wave, move to the console and hold Link.</p>
-    <p>Choose Deploy or press Enter to capture the mouse. Press Esc to pause and release it.</p>
+    <p class="touch-hint">Turn sideways, tap an operation and choose Deploy. Drag on the left to move and on the right to look. Hold Pulse and drag to aim. Hold Link near a marked node or console.</p>
+    <p>Choose an operation with 1–4 or the arrow keys. Click Deploy or press Enter to capture the mouse. Esc pauses the game and releases the mouse.</p>
     <dl>
       <dt>Move</dt><dd>W A S D</dd><dt>Sprint / jump</dt><dd>Shift / Space</dd>
       <dt>Look</dt><dd>Mouse</dd><dt>Pulse / focus</dt><dd>Left / right click</dd>
-      <dt>Restore uplink</dt><dd>Hold E at console</dd>
-      <dt>Resume / retry</dt><dd>Enter</dd><dt>Restart while paused</dt><dd>R</dd>
+      <dt>Link node / uplink</dt><dd>Hold E nearby</dd>
+      <dt>Resume / continue</dt><dd>Enter</dd><dt>Restart from pause</dt><dd>R</dd>
       <dt>Fullscreen</dt><dd>F</dd><dt>Graphics quality</dt><dd>F3</dd>
       <dt>Mute / unmute</dt><dd>M</dd><dt>Mouse sensitivity</dt><dd>+ / −</dd>
     </dl>

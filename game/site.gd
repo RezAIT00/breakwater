@@ -9,11 +9,13 @@ var downpour
 var klaxon
 var flashlevel=0.
 var quality=true
+var sun_strength=1.
+var raining=true
 func set_quality(high):
 	quality=high
 	if WEB:
 		sun.shadow_enabled=high
-		downpour.visible=high
+		downpour.visible=high and raining
 		env.glow_enabled=high
 		return
 	env.ssr_enabled=high
@@ -130,7 +132,7 @@ func tick_weather(t,f=0.):
 	var e=maxf(0.,sin(t*3.7))**12.
 	mats.beacon.emission_energy_multiplier=.58+15*e
 	for l in beacon_lights:l.light_energy=1.4+e*12.
-	sun.light_energy=(.48 if WEB else .72)+f*3.5
+	sun.light_energy=(.48 if WEB else .72)*sun_strength+f*3.5
 	if abs(flashlevel-f)>.0001:
 		flashlevel=f
 		sky_mat.set_shader_parameter("flash",f)

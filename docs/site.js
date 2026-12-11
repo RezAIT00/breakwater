@@ -90,7 +90,7 @@ byId("play").addEventListener("click", async () => {
       canvasResizePolicy:0,
       focusCanvas:true,
       fileSizes:sizes,
-      persistentPaths:[],
+      persistentPaths:["/userfs"],
       args:touch?["--","--touch"]:[],
       onProgress:updateProgress,
       onExit:() => { if (running) location.reload(); }
