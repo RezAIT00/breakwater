@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.mp4 binary
+*.wasm binary
+*.pck binary
+*.png binary
+*.jpg binary
+*.hdr binary
+*.wav binary
+*.ttf binary
+docs/game.js -text
+docs/game.audio*.js -text
+post/assets/gsap.min.js -text

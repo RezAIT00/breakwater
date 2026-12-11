@@ -1,0 +1,17 @@
+<template>
+  <style>
+    #root{position:absolute;inset:0}
+    #location-plate{position:absolute;left:192px;bottom:128px;width:660px;height:71px;filter:drop-shadow(0 2px 5px #000b)}
+  </style>
+  <div id="root" data-composition-id="locator" data-width="1920" data-height="1080">
+    <div id="locator-group" class="clip" data-start="0" data-duration="3.1" data-track-index="0">
+      <img id="location-plate" src="assets/location.png" alt="North Atlantic">
+    </div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.fromTo("#location-plate",{opacity:0,x:-9},{opacity:1,x:0,duration:.27,ease:"power3.out"},0)
+      .to("#location-plate",{opacity:0,duration:.21,ease:"power2.in"},2.86);
+    window.__timelines.locator=tl;
+  </script>
+</template>

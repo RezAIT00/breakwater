@@ -1,0 +1,75 @@
+BREAKWATER
+Relay Station 07  /  North Atlantic
+
+Double-click BREAKWATER.exe to play offline. Keep BREAKWATER.pck beside it.
+This is a 64-bit Windows build for a Vulkan-capable graphics card. The first
+launch may take a few seconds while the engine prepares its shaders.
+
+Mission
+-------
+Nine hostile flying machines have cut the station's radio link. Clear three
+waves, then follow the cyan diamond to the console beneath the main radar dish
+and hold E to restore the uplink.
+
+The amber ring warns you that a drone is charging. Break its line of sight
+behind cargo or keep moving to avoid the incoming pulse. Your shield recovers
+after a few seconds without damage. The AE-71 is a fictional induction device.
+Release the pulse control to recover charge. A fully depleted device pauses
+until it has recovered enough energy.
+
+Controls
+--------
+Enter              Deploy, resume or retry
+Mouse              Look
+W A S D            Move
+Left Shift         Sprint forward
+Space              Jump
+Left mouse         Project a pulse. Hold for repeated pulses.
+Right mouse        Hold to focus
+E                  Hold near the uplink after clearing the deck
+Escape             Pause or resume. At the title screen, exit.
+R                  Restart from pause or the result screen
+F or F11           Toggle fullscreen
+F3                 Toggle High or Lite graphics
+M                  Mute or restore sound
+Plus / Minus       Raise or lower mouse sensitivity
+
+The title screen, pause menu and mission results also accept mouse clicks.
+If the frame rate is low, try F3. Lite lowers the render resolution and
+disables screen-space reflections, indirect lighting and volumetric fog.
+The action includes bright flashes, camera movement and sudden loud sounds.
+
+Credits
+-------
+Original world, characters, effects, shaders, pulse device, sound design and
+mission scripting for BREAKWATER. Built with Godot 4.5.1, Forward+.
+Godot is distributed under the MIT license. See GODOT.txt and COPYRIGHT.txt.
+
+Barlow Condensed by the Barlow Project Authors and IBM Plex Mono by IBM Corp.
+are distributed under the SIL Open Font License 1.1. See barlowcondensed.txt
+and ibmplexmono.txt.
+
+Scanned surface maps and the sky are from Poly Haven under CC0.
+https://polyhaven.com/license
+
+Rob Tuytel
+  https://polyhaven.com/a/concrete_floor_damaged_01
+  https://polyhaven.com/a/rusty_metal_02
+  https://polyhaven.com/a/metal_plate_02
+  https://polyhaven.com/a/metal_plate
+  https://polyhaven.com/a/fabric_leather_02
+Dario Barresi, Rico Cilliers and Charlotte Baglioni
+  https://polyhaven.com/a/concrete_wall_007
+Charlotte Baglioni
+  https://polyhaven.com/a/corrugated_iron_03
+Dario Barresi and Rico Cilliers
+  https://polyhaven.com/a/rock_face_03
+Rob Tuytel and Dimitrios Savva
+  https://polyhaven.com/a/metal_grate_rusty
+Amal Kumar
+  https://polyhaven.com/a/concrete_panels
+  https://polyhaven.com/a/rusty_painted_metal
+Rob Tuytel and Rico Cilliers
+  https://polyhaven.com/a/coast_land_rocks_01
+Greg Zaal
+  https://polyhaven.com/a/kloofendal_overcast_puresky

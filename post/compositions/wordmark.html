@@ -1,0 +1,27 @@
+<template>
+  <style>
+    #root{position:absolute;inset:0}
+    #black{position:absolute;inset:0;background:#05090b}
+    #title-ink{position:absolute;top:405px;left:160px;width:1600px;height:270px;filter:drop-shadow(0 4px 10px #010406aa)}
+    #title-ink img{position:absolute;inset:0;width:100%;height:100%}
+  </style>
+  <div id="root" data-composition-id="wordmark" data-width="1920" data-height="1080">
+    <div id="type-wrapper" class="clip" data-start="0" data-duration="4" data-track-index="0" data-hold>
+      <div id="black"></div>
+      <div id="title-ink" role="img" aria-label="BREAKWATER" data-layout-allow-overlap>
+        <img id="north" src="assets/mark-north.png" alt="">
+        <img id="south" src="assets/mark-south.png" alt="">
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl=gsap.timeline({paused:true});
+    tl.fromTo("#black",{opacity:.43},{opacity:.68,duration:.3,ease:"power3.out"},0)
+      .to("#black",{opacity:1,duration:1.32,ease:"sine.inOut"},.61)
+      .fromTo("#north",{x:74,y:-8,opacity:.35},{x:0,y:0,opacity:1,duration:7/30,ease:"expo.out"},0)
+      .fromTo("#south",{x:-74,y:8,opacity:.35},{x:0,y:0,opacity:1,duration:7/30,ease:"expo.out"},0)
+      .fromTo("#title-ink",{scale:1.085},{scale:1,duration:8/30,ease:"power4.out"},0)
+      .to("#title-ink",{opacity:0,duration:8/30,ease:"sine.inOut"},3.6);
+    window.__timelines.wordmark=tl;
+  </script>
+</template>
